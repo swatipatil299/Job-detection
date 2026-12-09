@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fake Job and Internship Detector — Trust Report</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: Georgia, 'Times New Roman', serif; background:#faf7f1; color:#26221e; margin:0; }
+  main { max-width: 820px; margin:0 auto; padding:32px 20px 64px; }
+  h1 { font-size:34px; line-height:1.2; margin:8px 0; }
+  .lead { font-size:17px; line-height:1.6; color:#4a443c; }
+  .small { font-size:13px; color:#6b6459; }
+  textarea { width:100%; min-height:170px; padding:14px; font-size:15px; border:1px solid #d8cfbf; border-radius:6px; background:#fff; font-family:inherit; }
+  button { background:#1e6b52; color:#fff; border:0; padding:12px 22px; font-size:16px; border-radius:6px; cursor:pointer; margin:12px 8px 0 0; font-family:inherit; }
+  button.secondary { background:#fff; color:#26221e; border:1px solid #d8cfbf; }
+  #result { display:none; margin-top:30px; }
+  /* Trust Report Card - the unique output of this tool */
+  .card { background:#fff; border:2px solid #26221e; border-radius:10px; padding:24px; box-shadow:8px 8px 0 #e7dfd3; }
+  .card-head { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+  .gauge-wrap { text-align:center; }
+  .gauge { transform: rotate(-90deg); }
+  .gauge .track { stroke:#eee5d5; }
+  .gauge .value { transition: stroke-dashoffset 1s ease; }
+  .verdict { font-size:30px; margin:0 0 4px; }
+  .advice { font-size:17px; line-height:1.55; background:#fbf3df; border-left:4px solid #d98e1b; padding:10px 14px; }
+  .meta { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .chip { border:1px solid #d8cfbf; border-radius:20px; padding:5px 12px; font-size:13px; background:#faf7f1; }
+  .chip strong { font-weight:bold; }
+  h3 { margin:26px 0 8px; }
+  li { line-height:1.55; margin-bottom:8px; }
+  #highlighted { background:#fff; border:1px solid #e0d7c6; padding:18px 20px; line-height:1.7; white-space:pre-wrap; word-break:break-word; }
+  mark.warn { background:#f8d7d2; padding:1px 3px; border-radius:3px; }
+  mark.good { background:#d3ecdd; padding:1px 3px; border-radius:3px; }
+  @media print { button, textarea, .no-print { display:none !important; } #result { display:block !important; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="small">A small tool built after a classmate lost money to a fake internship offer.</p>
+  <h1>Is this job or internship offer genuine?</h1>
+  <p class="lead">Paste the message, email, or offer letter you received. You will get a
+  <strong>Trust Report</strong> — a trust score, the type of scam it matches, and your own message
+  back with every suspicious and reassuring phrase highlighted.</p>
+
+  <textarea id="text" placeholder="Paste the full message or offer letter here..."></textarea>
+  <div class="no-print">
+    <button onclick="analyse()">Get my Trust Report</button>
+    <button class="secondary" onclick="loadSample('fake')">Try a fake offer</button>
+    <button class="secondary" onclick="loadSample('real')">Try a genuine offer</button>
+    <button class="secondary" onclick="loadSample('suspicious')">Try a doubtful one</button>
+  </div>
+
+  <div id="result">
+    <div class="card" id="reportCard">
+      <div class="card-head">
+        <div class="gauge-wrap">
+          <svg class="gauge" width="130" height="130" viewBox="0 0 130 130">
+            <circle class="track" cx="65" cy="65" r="56" fill="none" stroke-width="12"/>
+            <circle class="value" id="gaugeArc" cx="65" cy="65" r="56" fill="none" stroke-width="12"
+                    stroke="#1e6b52" stroke-linecap="round" stroke-dasharray="351.8" stroke-dashoffset="351.8"/>
+          </svg>
+          <div><span id="trustScore" style="font-size:26px;font-weight:bold"></span><br>
+          <span class="small">Trust Score</span></div>
+        </div>
+        <div style="flex:1;min-width:240px">
+          <p class="small" style="margin:0">TRUST REPORT</p>
+          <h2 class="verdict" id="verdict"></h2>
+          <p id="summary" style="margin:0 0 10px"></p>
+          <p class="advice" id="advice"></p>
+        </div>
+      </div>
+      <div class="meta" id="meta"></div>
+    </div>
+
+    <div class="no-print" style="margin-top:14px">
+      <button class="secondary" onclick="window.print()">Download / Print this report</button>
+      <button class="secondary" onclick="copyReport()">Copy report as text</button>
+    </div>
+
+    <h3>Your message, highlighted</h3>
+    <p class="small"><span style="background:#f8d7d2;padding:1px 6px">Red</span> = warning phrase &nbsp;
+    <span style="background:#d3ecdd;padding:1px 6px">Green</span> = reassuring phrase</p>
+    <div id="highlighted"></div>
+
+    <h3>Warning signs</h3>
+    <ul id="red"></ul>
+    <h3>Reassuring signs</h3>
+    <ul id="green"></ul>
+    <h3>What to do next</h3>
+    <ol id="steps"></ol>
+    <p class="small" id="disclaimer"></p>
+  </div>
+
+  <p class="small" style="margin-top:36px">Served by server.py. Every check runs through the /api/analyse endpoint. Nothing you paste is stored.</p>
+</main>
+<script>
+let samples = {}, lastReport = null, lastText = '';
+fetch('/api/samples').then(r => r.json()).then(d => samples = d);
+function loadSample(k){ document.getElementById('text').value = samples[k] || ''; analyse(); }
+function esc(s){ return s.replace(/&/g,'&amp;').replace(/</g,'&lt;'); }
+async function analyse(){
+  const text = document.getElementById('text').value; lastText = text;
+  const res = await fetch('/api/analyse', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({text})});
+  const d = await res.json(); lastReport = d;
+  const box = document.getElementById('result'); box.style.display = 'block';
+  if (d.error){ document.getElementById('verdict').textContent = d.error; return; }
+
+  const colour = d.verdict === 'Likely Fake' ? '#b93a2e' : d.verdict === 'Suspicious' ? '#d98e1b' : '#1e6b52';
+  const arc = document.getElementById('gaugeArc');
+  arc.style.stroke = colour;
+  arc.style.strokeDashoffset = 351.8 * (1 - d.trust_score / 100);
+  document.getElementById('trustScore').textContent = d.trust_score + '/100';
+  document.getElementById('trustScore').style.color = colour;
+  document.getElementById('verdict').textContent = d.verdict;
+  document.getElementById('verdict').style.color = colour;
+  document.getElementById('summary').textContent = d.summary;
+  document.getElementById('advice').textContent = d.one_line_advice;
+  document.getElementById('meta').innerHTML =
+    '<span class="chip">Risk Score: <strong>' + d.risk_score + '/100</strong></span>' +
+    '<span class="chip">Confidence: <strong>' + d.confidence + '</strong></span>' +
+    (d.scam_types.length ? d.scam_types.map(t => '<span class="chip">Scam type: <strong>' + t + '</strong></span>').join('') : '<span class="chip">Scam type: <strong>None matched</strong></span>') +
+    '<span class="chip">Emails found: <strong>' + (d.entities.emails.join(', ') || 'none') + '</strong></span>';
+
+  // Highlighted message: rebuild the original text with marked spans, longest first to avoid overlap
+  let spans = [...d.highlights].sort((a,b) => a.start - b.start || (b.end-b.start)-(a.end-a.start));
+  let out = '', pos = 0;
+  for (const h of spans){ if (h.start < pos) continue;
+    out += esc(text.slice(pos, h.start)) + '<mark class="' + (h.kind === 'warning' ? 'warn' : 'good') + '" title="' + esc(h.label) + '">' + esc(text.slice(h.start, h.end)) + '</mark>';
+    pos = h.end; }
+  out += esc(text.slice(pos));
+  document.getElementById('highlighted').innerHTML = out || esc(text);
+
+  const fill = (id, items) => document.getElementById(id).innerHTML =
+    items.length ? items.map(f => '<li><strong>' + f.title + '</strong> — ' + f.why_it_matters + '<br><em>“' + f.evidence + '”</em></li>').join('') : '<li>None found.</li>';
+  fill('red', d.red_flags); fill('green', d.green_signals);
+  document.getElementById('steps').innerHTML = d.next_steps.map(s => '<li>' + s + '</li>').join('');
+  document.getElementById('disclaimer').textContent = d.disclaimer;
+  box.scrollIntoView({behavior:'smooth'});
+}
+function copyReport(){
+  if (!lastReport || lastReport.error) return;
+  const t = ['TRUST REPORT — Fake Job and Internship Detector',
+    'Verdict: ' + lastReport.verdict, 'Trust Score: ' + lastReport.trust_score + '/100  |  Risk Score: ' + lastReport.risk_score + '/100',
+    'Confidence: ' + lastReport.confidence,
+    'Scam type: ' + (lastReport.scam_types.join('; ') || 'None matched'),
+    'Advice: ' + lastReport.one_line_advice, '',
+    'Warning signs:', ...lastReport.red_flags.map(f => '- ' + f.title),
+    'Reassuring signs:', ...lastReport.green_signals.map(f => '- ' + f.title)].join('\n');
+  navigator.clipboard.writeText(t).then(() => alert('Report copied. You can paste it anywhere to share it.'));
+}
+</script>
+</body>
+</html>
