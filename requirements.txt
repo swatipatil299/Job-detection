@@ -1,0 +1,4 @@
+# The web server, detector, CLI and tests run on the Python standard library alone.
+# These packages are only needed for the optional ML model in ml/train_model.py
+scikit-learn
+joblib

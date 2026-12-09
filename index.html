@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fake Job & Internship Detector — Check an offer before you trust it</title>
+<style>
+  :root{--bg:#F6F1E7;--card:#FFFDF6;--ink:#2B2620;--muted:#7A7166;--line:#E7DDCE;--accent:#B0512B;--accent-dark:#9C4218;--green:#5B744B;--amber:#B7791F;--red:#B3402A}
+  *{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,"Segoe UI",Roboto,Arial,sans-serif;line-height:1.55}
+  header{position:sticky;top:0;background:rgba(246,241,231,.92);border-bottom:1px solid var(--line);padding:14px 20px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+  header b{font-size:17px} header span{color:var(--muted);font-size:13px}
+  main{max-width:880px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:34px;line-height:1.2;margin:10px 0 8px}
+  p.lead{color:var(--muted);font-size:17px;margin:0 0 22px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin-bottom:22px}
+  textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:10px;padding:14px;font:inherit;font-size:15px;background:#fff;color:var(--ink);resize:vertical}
+  .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;align-items:center}
+  button{border:0;border-radius:10px;padding:13px 20px;font:inherit;font-size:15px;cursor:pointer;min-height:48px}
+  .primary{background:var(--accent);color:#FFFDF6;font-weight:600}.primary:hover{background:var(--accent-dark)}
+  .ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .chip{background:#F1E9DA;color:var(--ink);padding:10px 14px;font-size:14px}
+  .note{font-size:13px;color:var(--muted)}
+  #result{display:none} .score{font-size:44px;font-weight:700}
+  .verdict{display:inline-block;padding:6px 14px;border-radius:999px;color:#FFFDF6;font-weight:600;font-size:14px}
+  .v-fake{background:var(--red)} .v-sus{background:var(--amber)} .v-real{background:var(--green)}
+  ul{margin:8px 0;padding-left:20px} li{margin-bottom:8px}
+  .hl-red{background:#F6D9D2;border-radius:3px;padding:0 2px}.hl-green{background:#DDE7D2;border-radius:3px;padding:0 2px}
+  #highlighted{white-space:pre-wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px;font-size:14px}
+  .tag{display:inline-block;background:#F1E9DA;border-radius:999px;padding:4px 12px;font-size:13px;margin:0 6px 6px 0}
+  footer{color:var(--muted);font-size:13px;text-align:center;padding:20px}
+  @media(max-width:560px){h1{font-size:27px}}
+</style>
+</head>
+<body>
+<header><b>Fake Job &amp; Internship Detector</b><span>Free · No sign-up · We don't store your text</span></header>
+<main>
+  <h1>Got an offer that feels off? Check it here first.</h1>
+  <p class="lead">Paste the WhatsApp message, email, or offer letter you got. We'll show you what's wrong with it — in plain words, with the exact lines that gave it away. Don't paste your Aadhaar, PAN, bank details, or any OTP. You don't need them for a check.</p>
+
+  <section class="panel">
+    <label for="msgInput"><b>Paste the message or offer letter</b></label>
+    <textarea id="msgInput" placeholder="Paste the full message here…"></textarea>
+    <div class="row">
+      <button class="primary" id="analyseBtn">Check this offer now</button>
+      <button class="ghost" id="clearBtn">Clear the box</button>
+      <span class="note" id="charCount">0 characters</span>
+    </div>
+    <div class="row">
+      <span class="note">Try a sample first:</span>
+      <button class="chip" data-sample="fake">Try the fake sample</button>
+      <button class="chip" data-sample="suspicious">Try the suspicious sample</button>
+      <button class="chip" data-sample="real">Try the real sample</button>
+    </div>
+    <div class="row">
+      <label class="note" for="fileInput">Or upload a .txt file:</label>
+      <input type="file" id="fileInput" accept=".txt">
+    </div>
+  </section>
+
+  <section class="panel" id="result">
+    <div class="row" style="justify-content:space-between">
+      <div><div class="note">Trust Score</div><div class="score" id="trustNum">–</div></div>
+      <div style="text-align:right"><span class="verdict" id="verdictPill">–</span><div class="note" id="confLine" style="margin-top:8px"></div></div>
+    </div>
+    <p id="advice" style="font-weight:600"></p>
+    <p id="summary" class="note"></p>
+    <div id="scamTags"></div>
+    <h3>What's wrong with it</h3><ul id="redList"></ul>
+    <h3>What looks right</h3><ul id="greenList"></ul>
+    <h3>Do this now</h3><ul id="stepsList"></ul>
+    <h3>Your message, marked up</h3><div id="highlighted"></div>
+    <div class="row">
+      <button class="primary" id="copyBtn">Copy this verdict</button>
+      <button class="ghost" id="downloadBtn">Download the full report (.txt)</button>
+    </div>
+    <p class="note">This is a pattern check, not a promise. Always confirm an offer on the company's own website before you pay anything or send documents. Already paid? Call 1930 and file a report at cybercrime.gov.in.</p>
+  </section>
+
+  <section class="panel">
+    <h3 style="margin-top:0">Four checks you can do yourself</h3>
+    <ul>
+      <li>Find the company's website yourself. Don't tap the link they sent you.</li>
+      <li>Match the sender's email to that website, letter by letter.</li>
+      <li>Look for the same job on the company's careers page.</li>
+      <li>Call the number on the website and ask if the offer is real.</li>
+    </ul>
+  </section>
+</main>
+<footer>Fake Job &amp; Internship Detector · Runs fully in your browser · The full Python code is in this repository</footer>
+
+<script>
+const SAMPLES = {
+  fake: "Congratulations dear candidate! You are selected for Data Entry job in a leading MNC. No interview required, direct joining. Earn Rs. 85,000 per month as fresher, work from phone. Pay registration fee of Rs. 2,500 via UPI to confirm your seat. Only 2 seats left, join today. Contact us on WhatsApp only and send Aadhaar card photo and bank details.",
+  real: "Dear Candidate, Thank you for applying for the Software Intern position listed on our careers page at www.exampletech.com. Shortlisted candidates will attend a technical test followed by an interview round with our engineering team and an HR round. The stipend is Rs. 15,000 per month for six months. Please note that we do not charge any fee at any stage of the process. Write to us at careers@exampletech.com. Registered office: Example Technologies Pvt. Ltd., Bengaluru. CIN: U72900KA2015PTC123456. This offer letter includes your date of joining, reporting manager, work location and terms and conditions.",
+  suspicious: "Hello, we liked your profile for a part-time internship. Stipend Rs. 40,000 monthly. Reply immediately within 2 hours to confirm, seats are filling fast. Message us on Telegram to proceed further."
+};
+const RED = [
+ ["fee_demand","Asks for money before joining",30,[/registration fee/i,/training fee/i,/security deposit/i,/refundable deposit/i,/pay\s*(rs\.?|inr|₹)?\s*\d+.*(fee|deposit|charge)/i,/fee of\s*(rs\.?|inr|₹)?\s*\d+/i,/laptop (fee|charge|security)/i,/processing fee/i,/pay.*via upi/i,/send (the )?money/i],"A real employer never charges you for registration, training, a laptop, or a deposit."],
+ ["upi_payment","Payment asked through UPI or a personal account",20,[/\bupi\b/i,/paytm/i,/phonepe/i,/google pay/i,/gpay/i,/personal account/i],"Companies don't collect money from candidates at all — and never through a personal UPI ID."],
+ ["free_email_sender","Sent from a free email address",15,/[\w.+-]+@(gmail|yahoo|hotmail|outlook|rediffmail)\.com/i,"Recruiters write from the company domain, not from a free Gmail or Yahoo account."],
+ ["messaging_only","Contact only through WhatsApp or Telegram",15,[/whatsapp (only|pe|par|us|me)/i,/contact.*(whatsapp|telegram) only/i,/message (us|me) on (whatsapp|telegram)/i,/join.*telegram (group|channel)/i],"If every chat is pushed to WhatsApp or Telegram, there's no record and no one to hold to account."],
+ ["no_interview","Selected without any interview or test",20,[/no interview/i,/without (any )?interview/i,/direct (selection|joining|offer)/i,/you are (selected|shortlisted).*no (test|interview)/i,/no exam.*direct/i],"Real hiring always has at least one screening step. A direct offer with no process is the most common scam pattern."],
+ ["unrealistic_pay","Pay that is far above market for the role",15,[/(rs\.?|inr|₹)\s*(60|70|80|90|\d{3,})[,\d]*\s*(per month|\/month|monthly).*(fresher|intern|no experience|data entry|part.?time)/i,/(part.?time|intern(ship)?).{0,60}(rs\.?|inr|₹)\s*[3-9]\d,?\d{3}/i,/earn\s*(rs\.?|inr|₹)?\s*\d{4,}.*(per day|daily|per week)/i],"That figure is far above what freshers or interns get for this kind of work. Big pay is the bait."],
+ ["urgency","Pressure to act immediately",10,[/only \d+ seats? (left|remaining)/i,/join (today|immediately|now)/i,/last chance/i,/offer expires (today|in \d+ hours)/i,/reply (immediately|within \d+)/i,/hurry/i,/do not miss/i],"Scammers rush you so you pay before you stop to check. Real deadlines come in writing, with dates."],
+ ["document_demand","Asks for sensitive documents or OTP up front",20,[/send.*(aadhaar|aadhar|pan card|bank (passbook|statement|details))/i,/(aadhaar|aadhar|pan) (card )?(photo|copy|number).*send/i,/share.*otp/i,/send.*otp/i,/original certificates.*(submit|deposit)/i],"Aadhaar copies, bank details, originals, and OTPs are never needed before a verified offer."],
+ ["suspicious_link","Suspicious or shortened link",15,[/(bit\.ly|tinyurl\.com|cutt\.ly|rb\.gy|shorturl\.at)\//i,/https?:\/\/[^\s]*-(careers|jobs|hiring)-?[^\s]*\.(xyz|top|click|site|online)/i],"The link is shortened or sits on a look-alike domain, not the company's real website."],
+ ["vague_company","No verifiable company details",10,[/a (leading|reputed|well-known) (mnc|company)/i,/our company.*(cannot|can not) (disclose|reveal)/i],"The message won't name the company properly, or gives you nothing you can check."],
+ ["work_from_phone","Unrealistic work-from-phone pattern",10,[/data entry.*(mobile|phone|smartphone)/i,/work from (home|phone).*earn/i,/copy.?paste (job|work)/i,/form filling job/i],"Simple phone data entry at high pay is a standard fake-job format."],
+ ["bad_writing","Very poor spelling for an official letter",5,[/(congratulation|congrats) dear/i,/u r selected/i,/kindly do the needful.*urgent/i],"Real offer letters are written with care. This is a weak sign on its own, so it counts for less."]
+];
+const GREEN = [
+ ["process","A clear selection process is described",15,[/interview (round|process|schedule)/i,/(written|aptitude|technical) (test|round|assessment)/i,/shortlisted candidates will/i,/hr (round|interview)/i],"It describes screening steps instead of handing you the role."],
+ ["official_domain","Uses an official company email domain",15,/[\w.+-]+@(?!gmail|yahoo|hotmail|outlook)[\w-]+\.(com|in|co\.in|org)/i,"You can match this domain against the company's real website."],
+ ["company_identity","Company identity details are given (CIN / address / website)",10,[/\bcin\b\s*:?\s*[lu]\d{5}[a-z]{2}\d{4}[a-z]{3}\d{6}/i,/registered office/i,/www\.[a-z0-9-]+\.(com|in|co\.in)/i],"A registration number or registered office makes the sender checkable."],
+ ["realistic_pay","Pay is in a realistic range",10,/(rs\.?|inr|₹)\s*([5-9],?\d{3}|1\d,?\d{3}|2[0-5],?\d{3})\s*(per month|\/month|monthly|stipend)/i,"The stipend sits in the normal range for an internship or entry-level role."],
+ ["no_fee_statement","Says clearly that no fee is charged",10,[/no (fee|charge|payment) (is )?(charged|required|taken)/i,/we (do not|never) charge/i,/free of (cost|charge)/i],"It's in writing that the process is free. That's how real employers work."],
+ ["formal_structure","Formal offer structure (role, dates, terms)",10,[/offer letter/i,/date of joining/i,/reporting (to|manager)/i,/terms (and|&) conditions/i,/probation period/i,/work location/i],"It has the shape of a real offer: role, joining date, reporting line, and terms."]
+];
+const SCAM = {fee_demand:"Fee Collection Scam",upi_payment:"Fee Collection Scam",work_from_phone:"Fake Data-Entry / Work-From-Home Scam",messaging_only:"Chat-App Recruitment Scam",document_demand:"Identity Theft / Document Scam",no_interview:"Direct Selection Scam",suspicious_link:"Phishing Link Scam",unrealistic_pay:"High-Pay Bait Scam",free_email_sender:"Impersonation of a Real Company"};
+function findAny(patterns, text){ const list = Array.isArray(patterns)?patterns:[patterns]; for(const p of list){ const m = text.match(p); if(m) return m; } return null; }
+function esc(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+let lastReport = "";
+function analyse(){
+  const text = document.getElementById('msgInput').value;
+  if(text.trim().length < 40){ alert("That text is too short to check. Paste the full message or letter."); return; }
+  let score = 0, greenW = 0; const red=[], green=[], spans=[];
+  for(const [id,title,w,pats,why] of RED){ const m = findAny(pats,text); if(m){ score+=w; red.push({id,title,why,evidence:m[0]}); spans.push({s:m.index,e:m.index+m[0].length,k:'red'}); } }
+  for(const [id,title,w,pats,why] of GREEN){ const m = findAny(pats,text); if(m){ greenW+=w; green.push({id,title,why,evidence:m[0]}); spans.push({s:m.index,e:m.index+m[0].length,k:'green'}); } }
+  score = Math.max(0, Math.min(100, score - greenW));
+  const trust = 100 - score;
+  const verdict = score>=60 ? "Likely Fake" : score>=30 ? "Suspicious" : "Likely Real";
+  const findings = red.length + green.length;
+  const confidence = findings>=4 ? "High" : findings>=2 ? "Medium" : "Low";
+  const tags = [...new Set(red.map(f=>SCAM[f.id]).filter(Boolean))];
+  const advice = {"Likely Fake":"Do not pay, do not share documents, and do not reply until you have verified this independently.","Suspicious":"Pause. Verify this offer on the company's official website before you share anything or reply further.","Likely Real":"This follows the pattern of a genuine offer. Still confirm it once on the company's official website."}[verdict];
+  document.getElementById('result').style.display='block';
+  document.getElementById('trustNum').textContent = trust + "/100";
+  const pill = document.getElementById('verdictPill'); pill.textContent = verdict;
+  pill.className = "verdict " + (verdict==="Likely Fake"?"v-fake":verdict==="Suspicious"?"v-sus":"v-real");
+  document.getElementById('confLine').textContent = "Confidence: " + confidence + " · Risk score: " + score + "/100";
+  document.getElementById('advice').textContent = advice;
+  document.getElementById('summary').textContent = red.length + " warning sign(s) and " + green.length + " reassuring sign(s) found.";
+  document.getElementById('scamTags').innerHTML = tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('');
+  document.getElementById('redList').innerHTML = red.length ? red.map(f=>'<li><b>'+esc(f.title)+'.</b> '+esc(f.why)+' <i>Found: "'+esc(f.evidence)+'"</i></li>').join('') : '<li>None found.</li>';
+  document.getElementById('greenList').innerHTML = green.length ? green.map(f=>'<li><b>'+esc(f.title)+'.</b> '+esc(f.why)+'</li>').join('') : '<li>None found.</li>';
+  const steps = [];
+  if(red.some(f=>f.id==='fee_demand'||f.id==='upi_payment')) steps.push("Do not pay anything. No genuine employer charges a candidate.");
+  if(red.some(f=>f.id==='document_demand')) steps.push("Do not send Aadhaar, PAN, bank details, originals, or any OTP.");
+  steps.push("Find the company's official website yourself and check whether this opening is listed there.");
+  steps.push("Write to the HR address shown on the official website and ask them to confirm this offer.");
+  if(verdict!=="Likely Real") steps.push("If money was already paid, report it on cybercrime.gov.in or call 1930.");
+  document.getElementById('stepsList').innerHTML = steps.map(s=>'<li>'+esc(s)+'</li>').join('');
+  spans.sort((a,b)=>a.s-b.s); let out='', last=0;
+  for(const sp of spans){ if(sp.s<last) continue; out += esc(text.slice(last,sp.s)) + '<span class="hl-'+sp.k+'">' + esc(text.slice(sp.s,sp.e)) + '</span>'; last = sp.e; }
+  out += esc(text.slice(last));
+  document.getElementById('highlighted').innerHTML = out;
+  lastReport = "Fake Job & Internship Detector\nVerdict: " + verdict + "\nTrust Score: " + trust + "/100 · Risk Score: " + score + "/100 · Confidence: " + confidence + "\n" + (tags.length?("Scam types: " + tags.join(", ") + "\n"):"") + "Advice: " + advice + "\n\nWarning signs:\n" + red.map(f=>"- " + f.title + ': "' + f.evidence + '"').join("\n") + "\n\nReassuring signs:\n" + green.map(f=>"- " + f.title).join("\n") + "\n\nDo this now:\n" + steps.map(s=>"- " + s).join("\n") + "\n\nThis is a pattern check, not a promise. Always confirm an offer on the company's own website.";
+  document.getElementById('result').scrollIntoView({behavior:'smooth'});
+}
+document.getElementById('analyseBtn').addEventListener('click', analyse);
+document.getElementById('clearBtn').addEventListener('click', ()=>{ document.getElementById('msgInput').value=''; document.getElementById('charCount').textContent='0 characters'; });
+document.getElementById('msgInput').addEventListener('input', e=>{ document.getElementById('charCount').textContent = e.target.value.length + ' characters'; });
+document.querySelectorAll('[data-sample]').forEach(b=>b.addEventListener('click', ()=>{ const t = SAMPLES[b.dataset.sample]; const box = document.getElementById('msgInput'); box.value = t; box.dispatchEvent(new Event('input')); analyse(); }));
+document.getElementById('fileInput').addEventListener('change', e=>{ const f = e.target.files[0]; if(!f) return; f.text().then(t=>{ const box=document.getElementById('msgInput'); box.value=t; box.dispatchEvent(new Event('input')); }); });
+document.getElementById('copyBtn').addEventListener('click', ()=>{ navigator.clipboard.writeText(lastReport).then(()=>alert('Verdict copied. You can paste it into WhatsApp now.')); });
+document.getElementById('downloadBtn').addEventListener('click', ()=>{ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lastReport],{type:'text/plain'})); a.download='trust-report.txt'; a.click(); });
+</script>
+</body>
+</html>
